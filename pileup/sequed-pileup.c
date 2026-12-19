@@ -3,7 +3,20 @@
  * Copyright (C) 2026 Bruce Rannala
  * Author: Bruce Rannala <brannala@ucdavis.edu>
  * Assisted-by: Claude:claude-opus-5-5
- * License: GNU General Public License Version 3 or later.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
  * Reads a region of a SAM/BAM/CRAM file with htslib and prints a
  * ready-to-display pileup as a single Emacs Lisp plist, so that the
@@ -23,6 +36,7 @@
  *   -a         include secondary, QC-fail and duplicate reads
  *   -g GAP     minimum blank columns between reads in a row (default 1)
  *   -v         print version and exit
+ *   -h         print usage and exit
  *
  * Coordinates are 1-based and inclusive.  An indexed file (.bai, .csi,
  * .crai) is read through its index; an unindexed file (e.g. a small
@@ -479,10 +493,21 @@ static void handle_request(ctx_t *c, char *line, FILE *out)
 
 static void usage(FILE *out)
 {
-    fputs("Usage: sequed-pileup [-f REF.fa] [-r ROWS] [-q MAPQ] [-a] [-g GAP]\n"
-          "                     ALN CONTIG START END\n"
-          "       sequed-pileup [-f REF.fa] -l ALN\n"
-          "       sequed-pileup [options] -s ALN\n", out);
+    fputs("Usage: sequed-pileup [options] ALN CONTIG START END   lay out one region\n"
+          "       sequed-pileup [options] -l ALN                 list contigs\n"
+          "       sequed-pileup [options] -s ALN                 server mode (requests on stdin)\n"
+          "       sequed-pileup -v | -h\n"
+          "\n"
+          "ALN is a SAM, BAM or CRAM file; START and END are 1-based and inclusive.\n"
+          "\n"
+          "Options:\n"
+          "  -f REF.fa  indexed reference FASTA: show matches as . and , (also decodes CRAM)\n"
+          "  -r ROWS    maximum number of display rows (default 500)\n"
+          "  -q MAPQ    skip reads with mapping quality below MAPQ (default 0)\n"
+          "  -a         include secondary, QC-fail and duplicate reads\n"
+          "  -g GAP     minimum blank columns between reads in a row (default 1)\n"
+          "  -v         print version and exit\n"
+          "  -h         print this help and exit\n", out);
 }
 
 int main(int argc, char **argv)
