@@ -7,7 +7,7 @@ An major mode for editing, viewing and transforming DNA sequence alignments in G
 
 ** Overview 
 
-The =sequed= package provides some basic functionality for editing, viewing and manipulating DNA sequence data in Emacs. In =sequed-mode= commands are available for navigating and editing DNA sequences in fasta file format, as well as other common Bioinformatics tasks such as creating reverse-complements, translating selected regions into amino acid sequences, etc. In =sequed-aln-mode= commands are available for pretty viewing (and navigating) of fasta format alignments of multiple sequences, possibly reducing the view to specific subregions. To use =sequed= you should be familiar with DNA biology and basic Emacs commands.       
+The =sequed= package provides some basic functionality for editing, viewing and manipulating DNA sequence data in Emacs. In =sequed-mode= commands are available for navigating and editing DNA sequences in fasta file format, as well as other common Bioinformatics tasks such as creating reverse-complements, translating selected regions into amino acid sequences, etc. In =sequed-aln-mode= commands are available for pretty viewing (and navigating) of fasta format alignments of multiple sequences, possibly reducing the view to specific subregions. In =sequed-bam-mode= reads from SAM, BAM or CRAM files are shown as a scrollable pileup under the reference sequence. To use =sequed= you should be familiar with DNA biology and basic Emacs commands.       
 
 ** Installation
 
@@ -68,7 +68,7 @@ with long lines so it is recommended that you view regions of about 1kb or less 
 It is quick and easy to open a new display to look at other regions of a long sequence
 using the commands outline above. The new buffer will have major mode =sequed-aln-mode=.
 The key combination =C-c C-f= or the command =M-x sequed-aln-seqfeatures= causes the
-"sequence features" of the alignment (number of sequences, number of sites per sequence) to be printed
+"sequence features" of the alignment (number of sequences, number of sites in the displayed region) to be printed
 to the mini-buffer. 
 
 *** Moving the cursor to specific base positions
@@ -96,11 +96,11 @@ From a buffer in =sequed-phy-mode= use the key combination =C-c C-a= or =M-x seq
 *** Navigating Between Loci
 Multi-locus phylip files (as used by BPP) are supported. Each locus has its own header line specifying the number of sequences and sites. The following key combinations navigate between loci:
 
-| Key       | Command                        | Description               |
-|-----------+--------------------------------+---------------------------|
-| =C-c C-n= | =sequed-phy-aln-next-locus=    | Display the next locus    |
-| =C-c C-p= | =sequed-phy-aln-prev-locus=    | Display the previous locus |
-| =C-c C-g= | =sequed-phy-aln-goto-locus=    | Jump to a locus by number |
+| Key       | Command                     | Description                |
+|-----------+-----------------------------+----------------------------|
+| =C-c C-n= | =sequed-phy-aln-next-locus= | Display the next locus     |
+| =C-c C-p= | =sequed-phy-aln-prev-locus= | Display the previous locus |
+| =C-c C-g= | =sequed-phy-aln-goto-locus= | Jump to a locus by number  |
 
 *** Extracting Loci
 To extract a range of loci into a new buffer in valid phylip format use =C-c C-x= or =M-x sequed-phy-aln-extract-loci=. You will be prompted for the first and last locus numbers (1-based, inclusive). The new =*Extracted Loci*= buffer is opened in =sequed-phy-mode=.
@@ -108,9 +108,92 @@ To extract a range of loci into a new buffer in valid phylip format use =C-c C-x
 *** Inherited Commands
 =sequed-phy-aln-mode= inherits several commands from =sequed-aln-mode=:
 
-| Key       | Command                        | Description                      |
-|-----------+--------------------------------+----------------------------------|
-| =C-c C-b= | =sequed-aln-gotobase=          | Move cursor to a specific base   |
-| =C-c C-f= | =sequed-aln-seqfeatures=       | Show sequence count and length   |
-| =C-c C-k= | =sequed-aln-kill-alignment=    | Close the alignment viewer       |
+| Key       | Command                     | Description                    |
+|-----------+-----------------------------+--------------------------------|
+| =C-c C-b= | =sequed-aln-gotobase=       | Move cursor to a specific base |
+| =C-c C-f= | =sequed-aln-seqfeatures=    | Show sequence count and length |
+| =C-c C-k= | =sequed-aln-kill-alignment= | Close the alignment viewer     |
 
+** Viewing Read Pileups from SAM/BAM/CRAM Files
+
+=sequed-bam-mode= shows the reads aligned to a region of a reference, stacked in rows under
+the reference sequence, in the style of =samtools tview=. The whole contig can be scrolled left
+and right: the viewer loads a few screens at a time and fetches more as you approach either end.
+
+*** Building the helper program
+The pileup is computed by a small C program, =sequed-pileup=, which is included in the
+=pileup/= directory of the package and uses [[https://www.htslib.org/][htslib]] to read the alignment files.
+It must be compiled once, which needs a C compiler and the htslib development files:
+
+#+BEGIN_EXAMPLE
+    Debian/Ubuntu:  sudo apt install libhts-dev
+    macOS:          brew install htslib
+    conda:          conda install -c bioconda htslib
+#+END_EXAMPLE
+
+Then build the helper with =M-x sequed-bam-build-helper= (or run =make= in the =pileup/= directory).
+If htslib is installed somewhere =pkg-config= cannot find, use =make HTSLIB_DIR=/path/to/htslib=.
+htslib 1.11 or later is required. If the helper is installed elsewhere, set =sequed-bam-program= to its path.
+
+*** Opening a pileup
+Use =M-x sequed-bam-view=. You are asked for:
+1. the alignment file (SAM, BAM or CRAM);
+2. a reference FASTA (optional). With a reference, bases that match it are shown as dots and only
+   differences are shown as letters. A FASTA file in the same directory as the alignment, or the
+   current buffer if it visits a FASTA file, is offered as the default. Leave the name empty for none.
+   The reference needs a =.fai= index (=samtools faidx ref.fa=), which htslib creates if it is missing
+   and the directory is writable;
+3. the contig, with completion. Each contig's length and number of mapped reads are shown, and the
+   first contig with reads is the default;
+4. the position to show.
+
+Indexed files (=.bai=, =.csi= or =.crai=) are read through the index, so files of any size can be viewed.
+Unindexed files, such as small plain SAM files, are read from the start for each region, which is only
+practical for small files.
+
+*** Reading the display
+The top three lines are a position ruler, a coverage bar scaled to the deepest column in view, and the
+reference sequence. Each line below holds one or more reads:
+
+| Symbol    | Meaning                                                                         |
+|-----------+---------------------------------------------------------------------------------|
+| =.= =,=   | Base matches the reference (forward / reverse strand)                           |
+| =A= =a=   | Base differs from the reference (upper case forward strand, lower case reverse) |
+| =*=       | Deletion: the read has no base at this position                                 |
+| =>= =<=   | Reference skip (CIGAR =N=, e.g. an intron)                                      |
+| underline | An insertion lies just before this base (shown in magenta)                      |
+
+Without a reference every base is shown as a letter. Mismatched bases are coloured with the same
+colours as =sequed-aln-mode=.
+
+The mode line describes the base at point: its position, the reference base, the depth, the read it
+belongs to (name, strand and mapping quality) and, on an underlined base, the inserted sequence. The
+header line shows the file, the loaded range and the number of reads.
+
+*** Commands
+
+| Key            | Command                        | Description                                      |
+|----------------+--------------------------------+--------------------------------------------------|
+| =f= / =b=      | =sequed-bam-scroll-right/left= | Scroll right / left by a screen                  |
+| =<= / =>=      | =sequed-bam-contig-start/end=  | Go to the start / end of the contig              |
+| =j=, =C-c C-b= | =sequed-bam-jump=              | Jump to a position, a contig, or =CONTIG:POS=    |
+| =c=            | =sequed-bam-select-contig=     | Show another contig                              |
+| =d=            | =sequed-bam-toggle-bases=      | Show matching bases as letters or as dots        |
+| =i=            | =sequed-bam-read-info=         | Describe the read at point (strand, MAPQ, flags) |
+| =w=            | =sequed-bam-copy-read-name=    | Copy the name of the read at point               |
+| =g=            | =sequed-bam-refresh=           | Reload the view from the file                    |
+| =n= / =p=      |                                | Next / previous row                              |
+| =q=            | =sequed-bam-quit=              | Close the viewer                                 |
+
+The usual movement keys (arrows, =C-f=, =C-b=, =C-n=, =C-p=) and horizontal mouse-wheel scrolling
+also work, and new regions are loaded automatically as you scroll.
+
+*** Options
+=M-x customize-group RET sequed-bam= sets:
+- =sequed-bam-max-rows= (default 300): the most read rows shown. Reads that do not fit are still
+  counted in the coverage, and the header line says how many were left out.
+- =sequed-bam-min-mapq= (default 0): hide reads with lower mapping quality.
+- =sequed-bam-show-bases= (default nil): start with matching bases shown as letters.
+- =sequed-bam-chunk-width= (default 2000): the least number of columns loaded at a time.
+
+Unmapped, secondary, QC-failed and duplicate reads are not shown.
