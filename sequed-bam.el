@@ -46,7 +46,7 @@
 
 (defgroup sequed-bam nil
   "Read pileup viewer for SAM/BAM/CRAM files."
-  :group 'applications
+  :group 'sequed
   :prefix "sequed-bam-")
 
 (defconst sequed-bam--directory
@@ -500,7 +500,8 @@ that Emacs does not remove this function from the hook."
                       (not (equal (car loc) sequed-bam--contig)))))
 
 (defun sequed-bam--read-contig (contigs)
-  "Ask for one of CONTIGS, defaulting to the first with mapped reads."
+  "Ask for one of CONTIGS.
+The default is the first contig that has reads mapped to it."
   (let* ((default (car (or (cl-find-if (lambda (c) (and (nth 2 c) (> (nth 2 c) 0)))
                                        contigs)
                            (car contigs))))

@@ -4,7 +4,7 @@
 
 ;; Author: Bruce Rannala <brannala@ucdavis.edu>
 ;; URL: https://github.com/brannala/sequed
-;; Package-Version: 2.00
+;; Package-Version: 2.1
 ;; Package-Requires: ((emacs "25.2"))
 ;; License: GNU General Public License Version 3
 
@@ -34,11 +34,17 @@
 ;; Sequed-phy-aln-mode (inherits sequed-aln-mode bindings):
 ;;   C-c C-n    sequed-phy-aln-next-locus
 ;;   C-c C-p    sequed-phy-aln-prev-locus
-;;   C-c C-g    sequed-phy-aln-goto-locus
+;;   C-c C-j    sequed-phy-aln-goto-locus
 ;;   C-c C-x    sequed-phy-aln-extract-loci
 ;;   C-c C-b    sequed-aln-gotobase (inherited)
 ;;   C-c C-f    sequed-aln-seqfeatures (inherited)
 ;;   C-c C-k    sequed-aln-kill-alignment (inherited)
+;;
+;; Read pileups from SAM/BAM/CRAM files (sequed-bam.el):
+;;   M-x sequed-bam-view          open a scrollable pileup of reads
+;;                                under the reference sequence
+;;   M-x sequed-bam-build-helper  build the sequed-pileup helper program
+;;                                (needs a C compiler and htslib)
 
 ;;; Code:
 
@@ -50,6 +56,11 @@
 (add-to-list 'auto-mode-alist '("\\.\\(?:fa\\|aln\\)\\'" . sequed-mode))
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.phy\\'" . sequed-phy-mode))
+
+(defgroup sequed nil
+  "Editing and viewing DNA sequences and alignments."
+  :group 'applications
+  :prefix "sequed-")
 
 (defface sequed-base-c '((t :background "green"))
   "Basic face for DNA base C."
@@ -164,7 +175,7 @@
               mode-line-modes mode-line-misc-info mode-line-end-spaces)))
 
 (defun sequed-check-fasta ()
-  "Check if current buffer looks like FASTA."
+  "Return non-nil if the current buffer is in FASTA format."
   (save-excursion
     (goto-char (point-min))
     (re-search-forward "^>.+\n[ACGTNacgtn-]+" nil t)))
@@ -331,7 +342,7 @@ The current buffer is left unchanged.  Return value is as for
         (setq f-lines
               (split-string f-buffer ">\\([[:word:]\-/|_.]+\\)\\([\s]+.*\n\\)?" t))
         (setq templine (mapconcat #'concat (split-string (nth 1 f-lines) "\n" t) ""))
-        (setq-local nsites (length templine))
+        (setq nsites (length templine))
         (goto-char (point-min))
         (setq-local comment-start "; ")
         (setq-local comment-end "")
@@ -649,7 +660,7 @@ The new buffer contains valid phylip format and activates `sequed-phy-mode'."
   (let ((km (make-sparse-keymap)))
     (define-key km (kbd "C-c C-n") #'sequed-phy-aln-next-locus)
     (define-key km (kbd "C-c C-p") #'sequed-phy-aln-prev-locus)
-    (define-key km (kbd "C-c C-g") #'sequed-phy-aln-goto-locus)
+    (define-key km (kbd "C-c C-j") #'sequed-phy-aln-goto-locus)
     (define-key km (kbd "C-c C-x") #'sequed-phy-aln-extract-loci)
     ;; Suppress parent SequEdAln menu; our menu replaces it
     (define-key km [menu-bar sequedaln] 'undefined)

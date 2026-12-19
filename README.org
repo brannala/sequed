@@ -100,7 +100,7 @@ Multi-locus phylip files (as used by BPP) are supported. Each locus has its own 
 |-----------+-----------------------------+----------------------------|
 | =C-c C-n= | =sequed-phy-aln-next-locus= | Display the next locus     |
 | =C-c C-p= | =sequed-phy-aln-prev-locus= | Display the previous locus |
-| =C-c C-g= | =sequed-phy-aln-goto-locus= | Jump to a locus by number  |
+| =C-c C-j= | =sequed-phy-aln-goto-locus= | Jump to a locus by number  |
 
 *** Extracting Loci
 To extract a range of loci into a new buffer in valid phylip format use =C-c C-x= or =M-x sequed-phy-aln-extract-loci=. You will be prompted for the first and last locus numbers (1-based, inclusive). The new =*Extracted Loci*= buffer is opened in =sequed-phy-mode=.
