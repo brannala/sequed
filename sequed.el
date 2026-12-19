@@ -203,9 +203,20 @@ Return a list of (LABEL . SEQ) where LABEL includes the leading `>'."
           (goto-char seq-end)))
       (nreverse result))))
 
+(defun sequed--parse-fasta-without-comments ()
+  "Parse a copy of the current buffer as FASTA, ignoring `;' comment lines.
+
+The current buffer is left unchanged.  Return value is as for
+`sequed--parse-fasta-buffer'."
+  (let ((src (current-buffer)))
+    (with-temp-buffer
+      (insert-buffer-substring-no-properties src)
+      (sequed-remove-fasta-comments)
+      (sequed--parse-fasta-buffer))))
+
 (defun sequed-get-sequence-length ()
   "Set `sequed-seq-length' from first FASTA sequence in buffer."
-  (let* ((pairs (sequed--parse-fasta-buffer))
+  (let* ((pairs (sequed--parse-fasta-without-comments))
          (first (car pairs)))
     (setq sequed-seq-length (length (cdr first)))))
 
@@ -251,9 +262,7 @@ Return a list of (LABEL . SEQ) where LABEL includes the leading `>'."
     (user-error "Invalid start/end positions"))
   (let* ((orig-buf (current-buffer))
          (pairs (with-current-buffer orig-buf
-                  (save-excursion
-                    (sequed-remove-fasta-comments)
-                    (sequed--parse-fasta-buffer))))
+                  (sequed--parse-fasta-without-comments)))
          (labels (mapcar #'car pairs))
          (seqs   (mapcar #'cdr pairs))
          (nseqs  (length seqs))
@@ -297,9 +306,10 @@ Return a list of (LABEL . SEQ) where LABEL includes the leading `>'."
                      (1- sequed-startpos))))
 
 (defun sequed-aln-seqfeatures ()
-  "List number of sequences and length of region."
+  "List number of sequences and length of displayed region."
   (interactive)
-  (message "Sequences:%d Sites:%d" sequed-noseqs sequed-seq-length))
+  (message "Sequences:%d Sites:%d" sequed-noseqs
+           (1+ (- sequed-endpos sequed-startpos))))
 
 (defun sequed-aln-kill-alignment ()
   "Kill alignment buffer and window."
