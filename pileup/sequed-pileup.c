@@ -1,6 +1,8 @@
 /* sequed-pileup.c --- read pileup layout helper for sequed (Emacs)
  *
  * Copyright (C) 2026 Bruce Rannala
+ * Author: Bruce Rannala <brannala@ucdavis.edu>
+ * Assisted-by: Claude:claude-opus-5-5
  * License: GNU General Public License Version 3 or later.
  *
  * Reads a region of a SAM/BAM/CRAM file with htslib and prints a

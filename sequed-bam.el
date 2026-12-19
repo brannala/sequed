@@ -3,6 +3,7 @@
 ;; Copyright (C) 2026 Bruce Rannala
 
 ;; Author: Bruce Rannala <brannala@ucdavis.edu>
+;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/brannala/sequed
 ;; License: GNU General Public License Version 3
 

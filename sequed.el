@@ -3,6 +3,8 @@
 ;; Copyright (C) 2020-2025 Bruce Rannala
 
 ;; Author: Bruce Rannala <brannala@ucdavis.edu>
+;; Assisted-by: Claude:claude-opus-4-6
+;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/brannala/sequed
 ;; Package-Version: 2.1
 ;; Package-Requires: ((emacs "25.2"))
